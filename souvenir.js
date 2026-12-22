@@ -741,9 +741,9 @@ function _rendreSelectionPhotos() {
       const exclue = _souvenirIdsExclus.has(e.id);
       const estVedette = e.id === idVedette;
       return `
-        <div class="souvenir-selection-item${exclue ? " exclue" : ""}" data-id="${e.id}">
+        <div class="souvenir-selection-item${exclue ? " exclue" : ""}" data-id="${_echapperAttr(e.id)}">
           <img src="${url}" alt="">
-          <button type="button" class="souvenir-selection-etoile${estVedette ? " active" : ""}" data-id="${e.id}" data-i18n-aria-label="souvenirVedetteChoisir" aria-label="${t(currentLanguage, "souvenirVedetteChoisir")}">★</button>
+          <button type="button" class="souvenir-selection-etoile${estVedette ? " active" : ""}" data-id="${_echapperAttr(e.id)}" data-i18n-aria-label="souvenirVedetteChoisir" aria-label="${t(currentLanguage, "souvenirVedetteChoisir")}">★</button>
         </div>`;
     })
     .join("");
