@@ -202,6 +202,11 @@ pas la reperdre :
   le vrai `indexedDB` du navigateur, plutôt qu'un polyfill/mock en
   Node qui testerait une simulation. Plus proche de l'esprit
   "vérification réelle" du projet qu'un test unitaire isolé.
+- **Ordre d'écriture à respecter (issue #27, 2026-12-23)** : stocker les
+  nouveaux fichiers, enregistrer l'entrée, et seulement ensuite
+  supprimer les anciens. L'ordre inverse perdait définitivement photos
+  et note vocale quand l'enregistrement échouait. Au pire il reste un
+  fichier inutile, jamais une entrée qui pointe dans le vide.
 
 ## Versions (décidé 2026-08-19, révisé 2026-08-23 -- issue #21)
 
