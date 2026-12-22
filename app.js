@@ -773,7 +773,7 @@ function retirerPhotoFormulaire(index) {
 }
 
 // Fait passer la photo à l'index donné en tête de tableau -- devient
-// photoIds[0] à l'enregistrement (resoudrePhotosPourEnvoi() préserve
+// photoIds[0] à l'enregistrement (stockerFichiers() préserve
 // l'ordre de photosFormulaire), donc la vignette utilisée partout
 // ailleurs dans l'appli (retour utilisateur, 2026-08-26).
 function definirPhotoCouverture(index) {
@@ -897,29 +897,49 @@ function distanceTactile(touches) {
   return Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
 }
 
-// Compresse/enregistre les photos nouvellement ajoutées, supprime
-// celles retirées par l'utilisateur (présentes sur l'entrée existante
-// mais plus dans photosFormulaire), garde les autres telles quelles --
-// résout le tableau photoIds final, dans l'ordre d'affichage.
-function resoudrePhotosPourEnvoi(entreeExistante) {
-  const ancienIds = entreeExistante ? entreeExistante.photoIds || [] : [];
-  const idsConserves = photosFormulaire.filter((p) => p.photoId).map((p) => p.photoId);
-  const idsSupprimes = ancienIds.filter((id) => !idsConserves.includes(id));
-  const suppressions = Promise.all(idsSupprimes.map((id) => supprimerPhoto(id).catch(() => {})));
+// Stocke les nouveaux fichiers du formulaire (photos compressées, note
+// vocale) SANS toucher aux anciens (issue #27). Les anciens fichiers
+// étaient auparavant supprimés ici, avant l'enregistrement de l'entrée :
+// un échec ensuite (photo illisible, stockage plein) les perdait
+// définitivement, même en annulant. Ils ne sont désormais supprimés
+// qu'une fois l'entrée enregistrée, voir soumettreFormulaire().
+// En cas d'échec, retire ce qui vient d'être stocké (pas d'orphelins).
+async function stockerFichiers(photos, audio) {
+  const nouveauxFichiers = { photoIds: [], audioId: null };
+  try {
+    // allSettled et pas all : attendre la fin de TOUTES les écritures
+    // avant de nettoyer, sinon une photo finie après l'échec d'une
+    // autre resterait orpheline.
+    const resultats = await Promise.allSettled(
+      photos.map(async (p) => {
+        if (p.photoId) return p.photoId;
+        const photoId = await enregistrerPhoto(await compresserPhoto(p.fichier));
+        nouveauxFichiers.photoIds.push(photoId);
+        return photoId;
+      })
+    );
+    const echec = resultats.find((r) => r.status === "rejected");
+    if (echec) throw echec.reason;
 
-  const resolutions = Promise.all(
-    photosFormulaire.map((p, index) =>
-      p.photoId
-        ? Promise.resolve({ index, photoId: p.photoId })
-        : compresserPhoto(p.fichier)
-            .then((blob) => enregistrerPhoto(blob))
-            .then((photoId) => ({ index, photoId }))
-    )
-  );
+    let audioId = null;
+    if (audio) {
+      audioId = audio.audioId || (await enregistrerAudio(audio.blob));
+      if (!audio.audioId) nouveauxFichiers.audioId = audioId;
+    }
+    return { photoIds: resultats.map((r) => r.value), audioId, nouveauxFichiers };
+  } catch (erreur) {
+    await supprimerFichiers(nouveauxFichiers);
+    throw erreur;
+  }
+}
 
-  return Promise.all([suppressions, resolutions]).then(([, resultats]) =>
-    resultats.sort((a, b) => a.index - b.index).map((r) => r.photoId)
-  );
+// Un échec de suppression ne doit pas faire échouer l'enregistrement :
+// au pire un fichier inutile reste stocké, jamais une donnée perdue.
+function supprimerFichiers({ photoIds, audioId }) {
+  return Promise.all([
+    ...photoIds.map((id) => supprimerPhoto(id).catch(() => {})),
+    ...(audioId ? [supprimerAudio(audioId).catch(() => {})] : []),
+  ]);
 }
 
 // ---- Note vocale (retour utilisateur, 2026-08-29) --------------------
@@ -1038,23 +1058,6 @@ function supprimerAudioFormulaire() {
   revoquerApercuAudioFormulaire();
   audioFormulaire = null;
   rendreAudioFormulaire();
-}
-
-// Même esprit que resoudrePhotosPourEnvoi() ci-dessus, mais pour une
-// valeur unique : rien de nouveau -> supprime l'ancienne note si elle
-// existait (note retirée) ; audioFormulaire.audioId déjà présent ->
-// inchangée, rien à faire ; sinon -> nouvel enregistrement, stocké et
-// remplace l'ancienne le cas échéant.
-function resoudreAudioPourEnvoi(entreeExistante) {
-  const ancienId = entreeExistante ? entreeExistante.audioId : null;
-  if (!audioFormulaire) {
-    return (ancienId ? supprimerAudio(ancienId).catch(() => {}) : Promise.resolve()).then(() => null);
-  }
-  if (audioFormulaire.audioId) {
-    return Promise.resolve(audioFormulaire.audioId);
-  }
-  const suppression = ancienId ? supprimerAudio(ancienId).catch(() => {}) : Promise.resolve();
-  return suppression.then(() => enregistrerAudio(audioFormulaire.blob));
 }
 
 // ---- Géolocalisation (issue #6, éditable depuis #15) ----------------
@@ -1433,47 +1436,67 @@ function soumettreFormulaire(evenement) {
     return;
   }
 
-  const entreeExistante = idEnEdition ? entreesActuelles.find((e) => e.id === idEnEdition) : null;
+  // Figé dès l'appui : "Annuler" pendant la compression remet
+  // idEnEdition à null, ce qui transformait la modification en ajout.
+  const idEdite = idEnEdition;
+  const entreeExistante = idEdite ? entreesActuelles.find((e) => e.id === idEdite) : null;
+
+  // Tout le formulaire est lu maintenant, pas après les attentes
+  // ci-dessous : le fermer ou ouvrir une autre fiche entre-temps
+  // enregistrait sinon des champs vidés ou ceux de l'autre fiche (#27).
+  const donnees = {
+    titre,
+    lieu,
+    cible: document.getElementById("champ-cible").value.trim(),
+    discipline: document.getElementById("champ-discipline").value.trim(),
+    distance: document.getElementById("champ-distance").value.trim(),
+    labels: document.getElementById("champ-labels").value,
+    commentaire: document.getElementById("champ-commentaire").value.trim(),
+    meteo: document.getElementById("champ-meteo").value,
+    date: document.getElementById("champ-date").value,
+    // gpsLat/gpsLon reflètent toujours l'état courant (issue #15) :
+    // capture auto à l'ajout, position déjà enregistrée par défaut
+    // en édition (voir ouvrirFormulaire()), recapturée/choisie sur
+    // la carte/retirée entre-temps si l'utilisateur l'a fait.
+    lat: gpsLat,
+    lon: gpsLon,
+  };
+  const photos = [...photosFormulaire];
+  const enregistrementEnCours = !!enregistreurAudio && enregistreurAudio.state === "recording";
+  const audioActuel = audioFormulaire;
 
   // Un enregistrement encore en cours doit se terminer avant de résoudre
   // la note vocale à sauvegarder, sinon la nouvelle note resterait
   // coincée dans le gestionnaire "stop" (voir attendreArretEnregistrementAudio()).
   attendreArretEnregistrementAudio()
-    .then(() => Promise.all([resoudrePhotosPourEnvoi(entreeExistante), resoudreAudioPourEnvoi(entreeExistante)]))
-    .then(([photoIds, audioId]) => {
-      const donnees = {
-        titre,
-        lieu,
-        cible: document.getElementById("champ-cible").value.trim(),
-        discipline: document.getElementById("champ-discipline").value.trim(),
-        distance: document.getElementById("champ-distance").value.trim(),
-        labels: document.getElementById("champ-labels").value,
-        commentaire: document.getElementById("champ-commentaire").value.trim(),
-        meteo: document.getElementById("champ-meteo").value,
-        date: document.getElementById("champ-date").value,
-        photoIds,
-        audioId,
-        // gpsLat/gpsLon reflètent toujours l'état courant (issue #15) :
-        // capture auto à l'ajout, position déjà enregistrée par défaut
-        // en édition (voir ouvrirFormulaire()), recapturée/choisie sur
-        // la carte/retirée entre-temps si l'utilisateur l'a fait.
-        lat: gpsLat,
-        lon: gpsLon,
-      };
-      return idEnEdition ? modifierEntree({ ...entreeExistante, ...donnees }) : ajouterEntree(donnees);
+    .then(() => stockerFichiers(photos, enregistrementEnCours ? audioFormulaire : audioActuel))
+    .then(async ({ photoIds, audioId, nouveauxFichiers }) => {
+      try {
+        await (idEdite ? modifierEntree({ ...entreeExistante, ...donnees, photoIds, audioId }) : ajouterEntree({ ...donnees, photoIds, audioId }));
+      } catch (erreur) {
+        await supprimerFichiers(nouveauxFichiers);
+        throw erreur;
+      }
+      // L'entrée est enregistrée : seulement maintenant, retirer les
+      // anciens fichiers qu'elle n'utilise plus.
+      if (entreeExistante) {
+        await supprimerFichiers({
+          photoIds: (entreeExistante.photoIds || []).filter((id) => !photoIds.includes(id)),
+          audioId: entreeExistante.audioId !== audioId ? entreeExistante.audioId : null,
+        });
+      }
     })
     .then(() => {
-      // idEnEdition capturé avant fermerFormulaire() (qui le remet à
-      // null) -- s'il y en avait un, c'est une édition : retour à
+      // idEdite plutôt qu'idEnEdition, que fermerFormulaire() remet à
+      // null -- s'il y en avait un, c'est une édition : retour à
       // l'écran de détail (non éditable) de cette même sortie plutôt
       // que juste refermer, retour utilisateur. Un ajout (pas d'id)
       // referme simplement, comme avant -- rien à "retourner" voir,
       // aucun écran de détail n'a précédé le formulaire dans ce cas.
-      const idSortieEditee = idEnEdition;
       fermerFormulaire();
       afficherToast(t(currentLanguage, "toastEnregistre"));
       return chargerEntrees().then(() => {
-        if (idSortieEditee) afficherDetail(idSortieEditee);
+        if (idEdite) afficherDetail(idEdite);
       });
     })
     .catch((erreur) => {
