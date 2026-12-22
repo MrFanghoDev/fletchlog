@@ -155,6 +155,11 @@ pas la reperdre :
   utilisateurs déjà installés restent bloqués sur l'ancienne version
   indéfiniment. Piège réel, pas théorique : repéré en livrant #3 alors
   que l'utilisateur avait déjà FletchLog installé.
+- **Ne supprimer que ses propres caches (issue #30, 2026-12-23)** : les
+  applis Fletch partagent `mrfanghodev.github.io`, donc le même
+  `caches`. Nettoyer « tout sauf le mien » effaçait le mode hors ligne
+  de l'autre appli. Toujours filtrer par préfixe (`PREFIXE_CACHE`), ici,
+  dans FletchGames et dans toute future appli.
 - **Vérification réelle (confirmé issue #1, 2026-08-19)** : `chromium` +
   `chromedriver` sont installés dans cet environnement -- Selenium (déjà
   utilisé côté FletchScore pour ses pages web, voir son CLAUDE.md)
