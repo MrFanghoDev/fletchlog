@@ -3,7 +3,7 @@
 // premier chargement. Rien d'autre pour l'instant : pas de données
 // dynamiques à mettre en cache (voir #2, IndexedDB gère ça séparément).
 
-const CACHE_NAME = "fletchlog-shell-v90";
+const CACHE_NAME = "fletchlog-shell-v91";
 const FICHIERS_A_METTRE_EN_CACHE = [
   "./",
   "./index.html",
@@ -34,7 +34,7 @@ const FICHIERS_A_METTRE_EN_CACHE = [
 // Cache séparé pour les tuiles OSM (issue #13) -- volontairement PAS
 // versionné avec CACHE_NAME (une tuile déjà vue reste valable d'une
 // mise à jour de l'appli à l'autre, pas de raison de la revider) et
-// explicitement exclu du nettoyage dans "activate" ci-dessous.
+// jamais visé par le nettoyage dans "activate" ci-dessous.
 // Cache opportuniste UNIQUEMENT (une tuile n'y entre que si elle a
 // réellement été affichée à l'écran) -- jamais de préchargement de
 // zone ni de fonctionnalité "télécharger pour hors-ligne", ce que la
@@ -52,12 +52,17 @@ self.addEventListener("install", (evenement) => {
   );
 });
 
+// Toutes les applis Fletch partagent l'adresse mrfanghodev.github.io,
+// donc le même espace de caches : le nettoyage ne doit viser QUE les
+// caches portant ce préfixe (issue #30).
+const PREFIXE_CACHE = "fletchlog-shell-";
+
 self.addEventListener("activate", (evenement) => {
   evenement.waitUntil(
     caches
       .keys()
       .then((noms) =>
-        Promise.all(noms.filter((nom) => nom !== CACHE_NAME && nom !== CACHE_TUILES).map((nom) => caches.delete(nom)))
+        Promise.all(noms.filter((nom) => nom.startsWith(PREFIXE_CACHE) && nom !== CACHE_NAME).map((nom) => caches.delete(nom)))
       )
       .then(() => self.clients.claim())
   );
