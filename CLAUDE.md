@@ -262,13 +262,20 @@ committé), ou accepter de voir "dev" jusqu'au prochain vrai tag.
 - **Doublons à l'import : ignorés, jamais écrasés ni dupliqués.**
   Décidé en écrivant le ticket plutôt que deviné : réimporter deux
   fois la même sauvegarde doit être sans effet la seconde fois
-  (idempotent) -- `storage.js::restaurerEntree`/`restaurerPhoto`
-  utilisent `add()` (pas `put()`), qui échoue silencieusement
-  (résout `false`) si l'id existe déjà, portant cette garantie au
-  niveau de la base plutôt que dans l'UI.
+  (idempotent) -- `storage.js::restaurerEntree` utilise `add()` (pas
+  `put()`), portant cette garantie au niveau de la base plutôt que dans
+  l'UI.
+- **Ne jamais confondre « déjà présent » et « échec » (issue #28,
+  2026-12-23)** : seule une `ConstraintError` veut dire doublon. Un
+  stockage plein était compté comme doublon, l'import semblait réussi.
+  Entrée et fichiers sont écrits dans une seule transaction.
+- Toute entrée importée passe par `_normaliserEntreeImportee()` -- à
+  compléter à chaque nouveau champ du schéma.
 - Livraison : `Web Share API` (partage natif Android) si
   `navigator.canShare` l'accepte, repli sur un lien de téléchargement
-  classique sinon (ou si le partage est annulé/échoue).
+  classique sinon (ou si le partage échoue). Partage annulé
+  (`AbortError`) : ni téléchargement, ni marquage « sauvegardé », sinon
+  le rappel se tait alors qu'aucune sauvegarde n'existe (issue #28).
 - UI dans `aide.html` (section "Tes données restent sur ton
   téléphone", cohérent avec le contenu déjà là) -- pas dans `app.html`,
   qui n'a pas d'écran de réglages.

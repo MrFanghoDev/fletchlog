@@ -814,7 +814,8 @@ document.getElementById("souvenir-partager").addEventListener("click", async () 
   const nomFichier = _nomFichierSouvenir();
   const fichier = new File([blob], nomFichier, { type: "image/png" });
   if (navigator.canShare({ files: [fichier] })) {
-    navigator.share({ files: [fichier], title: nomFichier }).catch(() => {
+    navigator.share({ files: [fichier], title: nomFichier }).catch((erreur) => {
+      if (_partageAnnule(erreur)) return;
       _telechargerBlobSouvenir(blob, nomFichier);
     });
   } else {
