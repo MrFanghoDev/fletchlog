@@ -1,5 +1,9 @@
 # FletchLog
 
+[![Ouvrir l'appli](https://img.shields.io/badge/GitHub%20Pages-Ouvrir%20l%27appli-d1a13d?logo=github)](https://mrfanghodev.github.io/fletchlog/)
+
+**[Ouvrir l'appli](https://mrfanghodev.github.io/fletchlog/) / [Open the app](https://mrfanghodev.github.io/fletchlog/)**
+
 Carnet personnel pour archers FFTL/IFAA : mémorise où et sur quoi tu as
 tiré -- lieu, cible/blason, discipline, distance, météo, photo.
 Entraînement informel et tir nature compris, pas seulement les
