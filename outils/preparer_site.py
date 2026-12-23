@@ -2,8 +2,8 @@
 
 Usage : python3 outils/preparer_site.py <dossier> <version>
 
-- Ne copie que les fichiers listés dans sw.js, plus sw.js et les
-  licences : tout le dépôt était publié, CLAUDE.md compris.
+- Ne copie que les fichiers de web/ listés dans sw.js, plus sw.js et les
+  licences.
 - Donne au cache un nom propre à cette publication. Il se changeait à la
   main ; un oubli aurait privé les téléphones de la mise à jour.
 - Échoue si une page utilise un fichier absent de la liste : il
@@ -16,7 +16,8 @@ import sys
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
-HORS_CACHE = ["sw.js", "LICENSE", "LICENCES-TIERCES.txt"]
+WEB = RACINE / "web"
+LICENCES = ["LICENSE", "LICENCES-TIERCES.txt"]
 
 
 def main(destination: Path, version: str) -> None:
@@ -25,7 +26,7 @@ def main(destination: Path, version: str) -> None:
     if destination.exists():
         sys.exit(f"{destination} existe déjà")
 
-    sw = (RACINE / "sw.js").read_text(encoding="utf-8")
+    sw = (WEB / "sw.js").read_text(encoding="utf-8")
     liste = re.search(r"FICHIERS_A_METTRE_EN_CACHE = \[(.*?)\];", sw, re.S)
     if not liste:
         sys.exit("Liste des fichiers introuvable dans sw.js")
@@ -33,7 +34,7 @@ def main(destination: Path, version: str) -> None:
 
     oublies = set()
     for page in (f for f in fichiers if f.endswith(".html")):
-        texte = (RACINE / page).read_text(encoding="utf-8")
+        texte = (WEB / page).read_text(encoding="utf-8")
         locaux = re.findall(r'(?:src|href)="([^"#:?$]+)[^":]*"', texte)
         oublies |= {f"{page} -> {f}" for f in locaux if f not in fichiers}
     if oublies:
@@ -46,12 +47,13 @@ def main(destination: Path, version: str) -> None:
         sys.exit("CACHE_NAME introuvable dans sw.js")
 
     destination.mkdir(parents=True)
-    for fichier in fichiers + HORS_CACHE:
-        cible = destination / fichier
-        cible.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(RACINE / fichier, cible)
+    for source, noms in ((WEB, fichiers), (RACINE, LICENCES)):
+        for nom in noms:
+            cible = destination / nom
+            cible.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source / nom, cible)
     (destination / "sw.js").write_text(sw, encoding="utf-8")
-    print(f"{len(fichiers) + len(HORS_CACHE)} fichiers prêts, cache {version}")
+    print(f"{len(fichiers) + len(LICENCES) + 1} fichiers prêts, cache {version}")
 
 
 if __name__ == "__main__":

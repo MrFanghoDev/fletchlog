@@ -40,12 +40,12 @@ toi-même si tu veux les sauvegarder ou changer de téléphone.
 Aucune installation ni build nécessaire (JS/HTML/CSS simple), mais le
 service worker qui permet le fonctionnement hors ligne refuse de
 s'enregistrer si la page est ouverte directement comme fichier --
-sers le dossier avec un petit serveur local :
+sers le dossier `web/` avec un petit serveur local :
 
 ```bash
 git clone https://github.com/MrFanghoDev/fletchlog.git
 cd fletchlog
-python3 -m http.server 8080
+python3 -m http.server 8080 --directory web
 # puis ouvrir http://localhost:8080/ dans un navigateur
 ```
 

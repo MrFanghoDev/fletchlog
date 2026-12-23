@@ -17,17 +17,17 @@ const FICHIERS_A_METTRE_EN_CACHE = [
   "./sw-register.js",
   "./storage.js",
   "./version.js",
-  "./jszip.min.js",
+  "./vendor/jszip.min.js",
   "./export-import.js",
   "./app.js",
   "./souvenir.js",
   "./ecrans.js",
-  "./leaflet.js",
-  "./leaflet.css",
-  "./leaflet.markercluster.js",
-  "./heic2any.min.js",
-  "./MarkerCluster.css",
-  "./MarkerCluster.Default.css",
+  "./vendor/leaflet.js",
+  "./vendor/leaflet.css",
+  "./vendor/leaflet.markercluster.js",
+  "./vendor/heic2any.min.js",
+  "./vendor/MarkerCluster.css",
+  "./vendor/MarkerCluster.Default.css",
   "./manifest.json",
   "./icon.svg",
   "./icon-192.png",
@@ -51,7 +51,13 @@ const LIMITE_TUILES = 400;
 
 self.addEventListener("install", (evenement) => {
   evenement.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(FICHIERS_A_METTRE_EN_CACHE)).then(() => self.skipWaiting())
+    caches
+      .open(CACHE_NAME)
+      // "reload" : sans passer par le cache du navigateur, qui pourrait
+      // rendre une page de la version précédente à côté des nouveaux
+      // fichiers (GitHub Pages autorise 10 minutes).
+      .then((cache) => cache.addAll(FICHIERS_A_METTRE_EN_CACHE.map((f) => new Request(f, { cache: "reload" }))))
+      .then(() => self.skipWaiting())
   );
 });
 

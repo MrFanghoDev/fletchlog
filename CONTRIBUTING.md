@@ -42,13 +42,13 @@ direction qui ne conviendrait pas.
 Aucune installation ni build nécessaire (JS/HTML/CSS simple, pas de
 framework, pas de `npm install`) -- mais le service worker qui permet le
 fonctionnement hors ligne refuse de s'enregistrer si la page est ouverte
-directement comme fichier (`file://`), donc sers le dossier avec un petit
+directement comme fichier (`file://`), donc sers le dossier `web/` avec un petit
 serveur local :
 
 ```bash
 git clone https://github.com/MrFanghoDev/fletchlog.git
 cd fletchlog
-python3 -m http.server 8080
+python3 -m http.server 8080 --directory web
 # puis ouvrir http://localhost:8080/ dans un navigateur
 ```
 
@@ -63,10 +63,20 @@ insertion dans le DOM, voir `_echapperTexte`/`_echapperAttr` dans
 
 ### Vérifier un changement
 
-Pas de suite de tests automatisés pour l'instant -- un changement visuel
-ou comportemental doit être vérifié avec un vrai rendu dans un navigateur
-(idéalement Chrome/Android, ou son émulation), pas seulement relu.
-Pense à vérifier aussi :
+Les tests ouvrent le site dans un vrai Chrome (à installer) et tournent
+aussi à chaque push :
+
+```bash
+pip install -r tests/requirements.txt
+python3 -m unittest discover -s tests
+```
+
+Si Selenium ne trouve pas ton navigateur, indique-le avec les variables
+`CHROME_BIN` et `CHROMEDRIVER`.
+
+Ils ne couvrent pas tout : un changement visuel ou comportemental doit
+aussi être regardé dans un navigateur (idéalement Chrome/Android, ou son
+émulation). Pense à vérifier :
 - Le mode hors ligne (couper le réseau après un premier chargement)
 - Les deux thèmes (clair/sombre) et les deux langues (FR/EN)
 - Si le changement touche au stockage (`storage.js`) : que
@@ -133,12 +143,12 @@ coding in a direction that might not fit.
 No installation or build needed (plain JS/HTML/CSS, no framework, no
 `npm install`) -- but the service worker that enables offline use refuses
 to register if the page is opened directly as a file (`file://`), so
-serve the folder with a small local server:
+serve the `web/` folder with a small local server:
 
 ```bash
 git clone https://github.com/MrFanghoDev/fletchlog.git
 cd fletchlog
-python3 -m http.server 8080
+python3 -m http.server 8080 --directory web
 # then open http://localhost:8080/ in a browser
 ```
 
@@ -152,9 +162,20 @@ any user text before inserting it into the DOM, see
 
 ### Verifying a change
 
-No automated test suite for now -- a visual or behavioral change must be
-verified with a real render in a browser (ideally Chrome/Android, or its
-emulation), not just reviewed. Also worth checking:
+The tests open the site in a real Chrome (which you need to install) and
+also run on every push:
+
+```bash
+pip install -r tests/requirements.txt
+python3 -m unittest discover -s tests
+```
+
+If Selenium can't find your browser, set the `CHROME_BIN` and
+`CHROMEDRIVER` variables.
+
+They don't cover everything: a visual or behavioral change must also be
+looked at in a browser (ideally Chrome/Android, or its emulation). Worth
+checking:
 - Offline mode (cut the network after a first load)
 - Both themes (light/dark) and both languages (FR/EN)
 - If the change touches storage (`storage.js`): that export/import stay

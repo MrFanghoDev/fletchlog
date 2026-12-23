@@ -5,7 +5,7 @@ modifier, les bibliothèques ci-dessous, chacune sous sa propre licence.
 
 
 ========================================================================
-Leaflet 1.9.4 (leaflet.js, leaflet.css)
+Leaflet 1.9.4 (web/vendor/leaflet.js, leaflet.css)
 https://github.com/Leaflet/Leaflet
 
 BSD 2-Clause License
@@ -36,7 +36,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ========================================================================
-Leaflet.markercluster (leaflet.markercluster.js, MarkerCluster*.css)
+Leaflet.markercluster (web/vendor/leaflet.markercluster.js, MarkerCluster*.css)
 https://github.com/Leaflet/Leaflet.markercluster
 
 Copyright (c) 2012-2026 David Leaver and contributors
@@ -61,7 +61,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ========================================================================
-JSZip 3.10.1 (jszip.min.js), utilisé ici sous licence MIT
+JSZip 3.10.1 (web/vendor/jszip.min.js), utilisé ici sous licence MIT
 https://github.com/Stuk/jszip
 
 The MIT License
@@ -114,7 +114,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ========================================================================
-heic2any 0.0.4 (heic2any.min.js)
+heic2any 0.0.4 (web/vendor/heic2any.min.js)
 https://github.com/alexcorvi/heic2any
 
 MIT License

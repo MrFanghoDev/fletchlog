@@ -3,8 +3,8 @@ name: Publier sur GitHub Pages
 # Contrairement à fletchtime/fletchscore (un vrai build Sphinx à lancer
 # tôt sur chaque push, la publication elle-même restant séparée et
 # gated sur un tag -- voir leur .github/workflows/docs.yml), FletchLog
-# n'a AUCUNE étape de build : tout le dépôt EST le site public (l'appli
-# PWA elle-même). Un simple checkout + upload-pages-artifact +
+# n'a AUCUNE étape de build : le site public est le dossier web/ (l'appli
+# PWA elle-même), copié tel quel. Un simple checkout + upload-pages-artifact +
 # deploy-pages suffit donc, un seul job -- avec une étape en plus pour
 # réécrire le numéro de version affiché (version.js) depuis le nom du
 # tag, sur l'artefact déployé seulement (jamais commité en retour, voir
@@ -59,7 +59,7 @@ jobs:
         # Ne modifie que l'artefact déployé, jamais commité en retour --
         # voir version.js pour l'explication complète.
         if: startsWith(github.ref, 'refs/tags/v')
-        run: sed -i "s/const FLETCHLOG_VERSION = \".*\";/const FLETCHLOG_VERSION = \"${{ github.ref_name }}\";/" version.js
+        run: sed -i "s/const FLETCHLOG_VERSION = \".*\";/const FLETCHLOG_VERSION = \"${{ github.ref_name }}\";/" web/version.js
 
       - name: Ne garder que les fichiers de l'application
         # Aussi : nom de cache unique par publication, et échec si une

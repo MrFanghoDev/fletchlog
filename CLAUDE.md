@@ -145,6 +145,18 @@ pas la reperdre :
 
 - Pas de backend, pas de dépendance Python -- ce dépôt n'a pas vocation à
   avoir de `.venv`/`pyproject.toml` comme ses trois frères.
+- **Rangement (issue #25, 2026-12-23)** : l'appli est dans `web/`, les
+  bibliothèques dans `web/vendor/`, les tests dans `tests/`. Les adresses
+  publiques n'ont pas changé. Les noms de fichiers cités plus bas sans
+  dossier sont dans `web/` (sections écrites avant ce rangement).
+- **Tests (issue #25)** : `python3 -m unittest discover -s tests`, avec
+  `CHROME_BIN=/usr/bin/chromium CHROMEDRIVER=/usr/bin/chromedriver` sur
+  cette machine. Ils portent sur le site préparé par
+  `outils/preparer_site.py`. Un bug corrigé doit y gagner un test. Un seul
+  Chromium à la fois ici, sinon le démarrage peut se bloquer.
+- **Mise en cache avec `cache: "reload"` (`sw.js`)** : sinon une page de la
+  version précédente, encore dans le cache du navigateur (10 minutes chez
+  GitHub Pages), entre dans le cache de la nouvelle. Constaté pour de bon.
 - **`CACHE_NAME` ne se change plus à la main (issue #29,
   2026-12-23)** : `outils/preparer_site.py` lui donne le nom de la
   version à la publication. Un oubli aurait bloqué les téléphones déjà
@@ -173,10 +185,8 @@ pas la reperdre :
   ("Ajouter à l'écran d'accueil", heuristiques internes de Chrome) n'est
   pas vérifiable de cette façon, seulement le manifest/service worker/
   comportement offline. Non encore testé sur un vrai appareil Android.
-- `selenium` n'est pas dans les dépendances du projet (pas de
-  `pyproject.toml` ici) -- installé au besoin dans un des `.venv`
-  partagés de la machine (ex. `/home/claude/.venv`) uniquement pour la
-  vérification, jamais comme dépendance de l'appli elle-même.
+- `selenium` sert aux tests seulement (`tests/requirements.txt`), jamais
+  à l'appli.
 - **Chromium headless de cet environnement n'a pas les polices Unicode
   courantes par défaut** (confirmé issue #8, même famille de problème
   que l'emoji manquant documenté côté FletchScore) -- une flèche "←"
