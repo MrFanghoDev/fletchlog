@@ -157,6 +157,10 @@ pas la reperdre :
 - **Mise en cache avec `cache: "reload"` (`sw.js`)** : sinon une page de la
   version précédente, encore dans le cache du navigateur (10 minutes chez
   GitHub Pages), entre dans le cache de la nouvelle. Constaté pour de bon.
+- **Bannière de mise à jour : `controllerchange`, pas `updatefound`**
+  (`sw-register.js`). Chrome cherche une mise à jour environ 3 s après
+  l'ouverture ; si on passe de l'accueil à l'appli à ce moment,
+  `updatefound` est perdu. Même code dans FletchGames.
 - **`CACHE_NAME` ne se change plus à la main (issue #29,
   2026-12-23)** : `outils/preparer_site.py` lui donne le nom de la
   version à la publication. Un oubli aurait bloqué les téléphones déjà

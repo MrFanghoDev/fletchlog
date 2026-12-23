@@ -26,28 +26,16 @@ if (navigator.storage && navigator.storage.persist) {
 }
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker
-    .register("sw.js")
-    .then((registration) => {
-      // Capturé maintenant : true seulement si cette page n'était pas
-      // déjà contrôlée par un service worker avant cet enregistrement
-      // (première installation, jamais une mise à jour).
-      const premiereInstallation = !navigator.serviceWorker.controller;
-
-      registration.addEventListener("updatefound", () => {
-        if (premiereInstallation) return;
-        const nouveauWorker = registration.installing;
-        if (!nouveauWorker) return;
-        nouveauWorker.addEventListener("statechange", () => {
-          if (nouveauWorker.state === "installed" && navigator.serviceWorker.controller) {
-            afficherBanniereMiseAJour();
-          }
-        });
-      });
-    })
-    .catch((erreur) => {
-      console.warn("Enregistrement du service worker impossible :", erreur);
-    });
+  // Une page déjà gérée par un service worker et qui en change : c'est
+  // une mise à jour (sinon, une première installation). Écouter
+  // "updatefound" ratait les mises à jour trouvées juste avant un
+  // changement de page, ex. de l'accueil vers l'appli.
+  if (navigator.serviceWorker.controller) {
+    navigator.serviceWorker.addEventListener("controllerchange", afficherBanniereMiseAJour);
+  }
+  navigator.serviceWorker.register("sw.js").catch((erreur) => {
+    console.warn("Enregistrement du service worker impossible :", erreur);
+  });
 }
 
 function afficherBanniereMiseAJour() {

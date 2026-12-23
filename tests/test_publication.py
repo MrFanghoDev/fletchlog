@@ -1,5 +1,6 @@
 """Contenu du site publié (outils/preparer_site.py), sans navigateur."""
 
+import json
 import shutil
 import subprocess
 import sys
@@ -32,6 +33,8 @@ class TestPublication(unittest.TestCase):
             self.assertIn(nom, presents)
         for nom in ("CLAUDE.md", "README.md", "tests", "outils"):
             self.assertNotIn(nom, presents)
+        for icone in json.loads((self.site / "manifest.json").read_text("utf-8"))["icons"]:
+            self.assertTrue((self.site / icone["src"]).is_file(), icone["src"])
         self.assertIn('"fletchlog-shell-v1.2.3"', (self.site / "sw.js").read_text("utf-8"))
 
     def test_refuse_un_fichier_oublie_dans_sw_js(self):

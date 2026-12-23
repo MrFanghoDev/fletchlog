@@ -8,6 +8,7 @@ import atexit
 import functools
 import http.server
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -64,6 +65,12 @@ class Site:
             self.serveur.shutdown()
             self.serveur.server_close()
             self.serveur = None
+
+    def publier(self, version):
+        """Met en ligne une nouvelle version (seul le nom du cache change)."""
+        sw = self.dossier / "sw.js"
+        texte = re.sub(r"fletchlog-shell-[\w.-]+\"", f'fletchlog-shell-{version}"', sw.read_text("utf-8"))
+        sw.write_text(texte, "utf-8")
 
     def fermer(self):
         self.arreter()
@@ -128,7 +135,11 @@ class CasNavigateur(unittest.TestCase):
         erreurs = [
             ligne["message"]
             for ligne in self.chrome.get_log("browser")
-            if ligne["level"] == "SEVERE" and "tile.openstreetmap.org" not in ligne["message"]
+            if ligne["level"] == "SEVERE"
+            and "tile.openstreetmap.org" not in ligne["message"]
+            # Icône interrompue par un changement de page ; leur présence
+            # est vérifiée dans test_publication.py.
+            and "icon from the Manifest" not in ligne["message"]
         ]
         self.assertEqual(erreurs, [], "erreurs dans la console")
 
