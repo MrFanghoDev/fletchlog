@@ -209,10 +209,13 @@
     bouton.disabled = true;
     afficherStatutSauvegarde("exportEnCours");
     exporterSauvegarde()
-      .then((blob) => livrerExport(blob))
-      .then(() => {
-        document.getElementById("sauvegarde-statut").hidden = true;
-      })
+      .then(({ blob, manquants }) =>
+        livrerExport(blob).then((livre) => {
+          if (!livre) afficherStatutSauvegarde("exportAnnule");
+          else if (manquants) afficherStatutSauvegarde("exportManquants", { n: manquants }, true);
+          else document.getElementById("sauvegarde-statut").hidden = true;
+        })
+      )
       .catch((erreur) => {
         console.warn("Échec de l'export :", erreur);
         afficherStatutSauvegarde("exportErreur", null, true);
@@ -227,12 +230,16 @@
     if (!fichier) return;
     afficherStatutSauvegarde("importEnCours");
     importerSauvegarde(fichier)
-      .then(({ importees, ignorees }) => {
-        afficherStatutSauvegarde("importResultat", { n: importees, m: ignorees });
+      .then(({ importees, ignorees, invalides, manquants }) => {
+        afficherStatutSauvegarde("importResultat", { n: importees, m: ignorees }, !!(invalides || manquants));
+        const statut = document.getElementById("sauvegarde-statut");
+        if (invalides) statut.textContent += " " + tf(currentLanguage, "importInvalides", { n: invalides });
+        if (manquants) statut.textContent += " " + tf(currentLanguage, "importManquants", { n: manquants });
       })
       .catch((erreur) => {
         console.warn("Échec de l'import :", erreur);
-        afficherStatutSauvegarde("importErreur", null, true);
+        if (erreur.importees === undefined) afficherStatutSauvegarde("importErreur", null, true);
+        else afficherStatutSauvegarde("importInterrompu", { n: erreur.importees }, true);
       })
       .finally(() => {
         evenement.target.value = "";

@@ -5,7 +5,7 @@
  * fichier ne construit aucune UI, juste ajouterEntree/listerEntrees/
  * modifierEntree/supprimerEntree (issue #2), enregistrerPhoto/
  * obtenirPhoto/supprimerPhoto (issue #4), et restaurerEntree/
- * restaurerPhoto pour l'import d'une sauvegarde (issue #5).
+ * ses fichiers pour l'import d'une sauvegarde (issue #5).
  *
  * Schéma d'une entrée (store "entrees") :
  *   id          string   généré (crypto.randomUUID())
@@ -299,59 +299,33 @@ function supprimerAudio(audioId) {
 }
 
 // ---- Import d'une sauvegarde (issue #5) -----------------------------
-// restaurerEntree/restaurerPhoto préservent l'id/photoId exact de la
-// sauvegarde (contrairement à ajouterEntree/enregistrerPhoto, qui en
-// génèrent toujours un nouveau) -- add() plutôt que put() : rejette
-// silencieusement (résout false) si l'id existe déjà, plutôt que
-// d'écraser une entrée déjà présente. Décidé en écrivant ce ticket :
-// ré-importer deux fois la même sauvegarde doit être sans effet la
-// deuxième fois (idempotent), pas dupliquer ni écraser une donnée
-// éventuellement plus récente déjà sur l'appareil.
-
-function restaurerEntree(entree) {
+// Restaure une entrée et ses fichiers en UNE transaction (issue #28) :
+// tout est écrit, ou rien. Un id déjà présent est ignoré, jamais écrasé
+// (add(), pas put()) -- réimporter la même sauvegarde est sans effet.
+// Toute autre erreur (stockage plein...) est rejetée : elle était
+// auparavant confondue avec "déjà présent" et passait inaperçue.
+// Résout true si l'entrée a été ajoutée, false si elle existait déjà.
+function restaurerEntree(entree, photos, audio) {
   return _ouvrirDB().then(
     (db) =>
       new Promise((resolve, reject) => {
-        const transaction = db.transaction("entrees", "readwrite");
-        const requete = transaction.objectStore("entrees").add(entree);
-        requete.onsuccess = () => resolve(true);
-        requete.onerror = (evenement) => {
-          evenement.preventDefault();
-          resolve(false);
+        const transaction = db.transaction(["entrees", "photos", "audios"], "readwrite");
+        let ajoutee = true;
+        const ajouter = (store, valeur, cle, siPresent) => {
+          const requete = transaction.objectStore(store).add(valeur, cle);
+          requete.onerror = (evenement) => {
+            if (requete.error?.name !== "ConstraintError") return; // annule la transaction
+            evenement.preventDefault();
+            siPresent?.();
+          };
         };
-        transaction.onerror = (evenement) => evenement.preventDefault();
-      })
-  );
-}
-
-function restaurerPhoto(photoId, blob) {
-  return _ouvrirDB().then(
-    (db) =>
-      new Promise((resolve, reject) => {
-        const transaction = db.transaction("photos", "readwrite");
-        const requete = transaction.objectStore("photos").add(blob, photoId);
-        requete.onsuccess = () => resolve(true);
-        requete.onerror = (evenement) => {
-          evenement.preventDefault();
-          resolve(false);
-        };
-        transaction.onerror = (evenement) => evenement.preventDefault();
-      })
-  );
-}
-
-function restaurerAudio(audioId, blob) {
-  return _ouvrirDB().then(
-    (db) =>
-      new Promise((resolve, reject) => {
-        const transaction = db.transaction("audios", "readwrite");
-        const requete = transaction.objectStore("audios").add(blob, audioId);
-        requete.onsuccess = () => resolve(true);
-        requete.onerror = (evenement) => {
-          evenement.preventDefault();
-          resolve(false);
-        };
-        transaction.onerror = (evenement) => evenement.preventDefault();
+        for (const { id, blob } of photos) ajouter("photos", blob, id);
+        if (audio) ajouter("audios", audio.blob, audio.id);
+        ajouter("entrees", entree, undefined, () => (ajoutee = false));
+        // oncomplete et pas onsuccess : un stockage plein peut n'être
+        // signalé qu'à la validation de la transaction.
+        transaction.oncomplete = () => resolve(ajoutee);
+        transaction.onabort = () => reject(transaction.error || new Error("Écriture annulée."));
       })
   );
 }

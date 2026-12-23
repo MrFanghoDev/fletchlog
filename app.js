@@ -1225,6 +1225,11 @@ function _nomFichierPhoto(index, total) {
   return total > 1 ? `fletchlog-photo-${date}-${index + 1}.jpg` : `fletchlog-photo-${date}.jpg`;
 }
 
+function annoncerExport(livre, manquants) {
+  if (!livre) afficherToast(t(currentLanguage, "exportAnnule"));
+  else if (manquants) afficherToast(tf(currentLanguage, "exportManquants", { n: manquants }));
+}
+
 async function _partagerOuTelechargerBlobsPhotos(blobs) {
   const blobsValides = blobs.filter(Boolean);
   if (blobsValides.length === 0) {
@@ -1238,9 +1243,10 @@ async function _partagerOuTelechargerBlobsPhotos(blobs) {
       await navigator.share({ files: fichiers });
       return;
     } catch (erreur) {
-      // Partage annulé ou échoué (ex. trop de fichiers pour la cible
-      // choisie) -- repli sur le téléchargement direct ci-dessous,
-      // même principe que livrerExport().
+      // Partage échoué (ex. trop de fichiers pour la cible choisie) --
+      // repli sur le téléchargement direct ci-dessous. Annulé par
+      // l'utilisateur : ne rien faire, même principe que livrerExport().
+      if (_partageAnnule(erreur)) return;
     }
   }
 
@@ -1877,7 +1883,7 @@ function initFormulaire() {
     bouton.disabled = true;
     afficherToast(t(currentLanguage, "exportEnCours"));
     exporterSauvegarde()
-      .then((blob) => livrerExport(blob))
+      .then(({ blob, manquants }) => livrerExport(blob).then((livre) => annoncerExport(livre, manquants)))
       .catch((erreur) => {
         console.warn("Échec de l'export :", erreur);
         afficherToast(t(currentLanguage, "exportErreur"));
@@ -1906,7 +1912,9 @@ function initFormulaire() {
     bouton.disabled = true;
     afficherToast(t(currentLanguage, "exportEnCours"));
     exporterSauvegarde(entrees)
-      .then((blob) => livrerExport(blob, { estBackupComplet: false, suffixeNomFichier: "filtre" }))
+      .then(({ blob, manquants }) =>
+        livrerExport(blob, { estBackupComplet: false, suffixeNomFichier: "filtre" }).then((livre) => annoncerExport(livre, manquants))
+      )
       .catch((erreur) => {
         console.warn("Échec de l'export filtré :", erreur);
         afficherToast(t(currentLanguage, "exportErreur"));
