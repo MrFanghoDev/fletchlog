@@ -76,8 +76,8 @@ Pense à vérifier aussi :
 
 Le [CLAUDE.md](CLAUDE.md) du dépôt documente les décisions techniques déjà
 prises (schéma de stockage, choix de dépendances, pièges déjà rencontrés
-comme le cache du service worker à invalider à chaque changement de
-fichier précaché) -- utile avant de se lancer dans un changement
+comme la liste des fichiers publiés, à compléter pour tout nouveau
+fichier de l'appli) -- utile avant de se lancer dans un changement
 conséquent.
 
 ## Le ton qu'on essaie de garder
@@ -164,8 +164,8 @@ emulation), not just reviewed. Also worth checking:
 
 The repository's [CLAUDE.md](CLAUDE.md) documents technical decisions
 already made (storage schema, dependency choices, pitfalls already run
-into like the service worker cache that needs bumping on every precached
-file change) -- worth a read before starting anything substantial.
+into like the list of published files, to extend for every new app
+file) -- worth a read before starting anything substantial.
 
 ## The tone we're aiming for
 

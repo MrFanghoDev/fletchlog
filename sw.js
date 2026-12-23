@@ -3,7 +3,9 @@
 // premier chargement. Rien d'autre pour l'instant : pas de données
 // dynamiques à mettre en cache (voir #2, IndexedDB gère ça séparément).
 
-const CACHE_NAME = "fletchlog-shell-v92";
+// Remplacé à la publication par le nom de la version (voir
+// outils/preparer_site.py) : plus rien à changer à la main ici.
+const CACHE_NAME = "fletchlog-shell-dev";
 const FICHIERS_A_METTRE_EN_CACHE = [
   "./",
   "./index.html",
@@ -19,6 +21,7 @@ const FICHIERS_A_METTRE_EN_CACHE = [
   "./export-import.js",
   "./app.js",
   "./souvenir.js",
+  "./ecrans.js",
   "./leaflet.js",
   "./leaflet.css",
   "./leaflet.markercluster.js",

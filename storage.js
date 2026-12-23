@@ -100,7 +100,12 @@ function _ouvrirDB() {
         db.createObjectStore("audios");
       }
     };
-    requete.onsuccess = () => resolve(requete.result);
+    requete.onsuccess = () => {
+      // Sans ça, un onglet resté ouvert bloquerait la prochaine montée
+      // de DB_VERSION dans tous les autres (issue #29).
+      requete.result.onversionchange = () => requete.result.close();
+      resolve(requete.result);
+    };
     requete.onerror = () => reject(requete.error);
   });
 }
