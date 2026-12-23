@@ -73,6 +73,14 @@
 
 const METEO_OPTIONS = ["ensoleille", "nuageux", "pluie", "vent", "aucune"];
 
+// Date locale AAAA-MM-JJ. Pas toISOString(), qui donne la date UTC : la
+// veille entre minuit et 1 h ou 2 h en France (issue #31).
+function dateDuJour() {
+  const d = new Date();
+  const deuxChiffres = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${deuxChiffres(d.getMonth() + 1)}-${deuxChiffres(d.getDate())}`;
+}
+
 const DB_NOM = "fletchlog";
 const DB_VERSION = 2;
 
@@ -121,7 +129,7 @@ function ajouterEntree(entree) {
     labels: _normaliserLabels(entree.labels),
     commentaire: (entree.commentaire ?? "").trim(),
     meteo: METEO_OPTIONS.includes(entree.meteo) ? entree.meteo : "aucune",
-    date: entree.date ?? new Date().toISOString().slice(0, 10),
+    date: entree.date ?? dateDuJour(),
     photoIds: Array.isArray(entree.photoIds) ? entree.photoIds.slice(0, 6) : [],
     audioId: entree.audioId ?? null,
     creeLe: new Date().toISOString(),
