@@ -6,7 +6,7 @@
 let currentLanguage = localStorage.getItem("fletchlog_lang") || "fr";
 let entreesActuelles = [];
 let idEnEdition = null;
-let photosCache = {}; // photoId -> URL d'objet (voir précharcherPhotos)
+const photosCache = {}; // photoId -> URL d'objet (voir précharcherPhotos)
 // Photos du formulaire en cours (issue #4, plusieurs depuis #12) --
 // chaque élément { photoId } (existante) ou { fichier, urlApercu } (tout
 // juste choisie, pas encore compressée/stockée). L'ordre du tableau =
@@ -15,7 +15,7 @@ let photosFormulaire = [];
 const MAX_PHOTOS = 6;
 let gpsLat = null; // coordonnées capturées pour la nouvelle entrée en cours (issue #6)
 let gpsLon = null;
-let audiosCache = {}; // audioId -> URL d'objet (voir précharcherAudios)
+const audiosCache = {}; // audioId -> URL d'objet (voir précharcherAudios)
 // Note vocale du formulaire en cours (retour utilisateur, 2026-08-29) --
 // null (aucune), { audioId } (existante, chargée depuis l'entrée en
 // édition) ou { blob, urlApercu } (tout juste enregistrée, pas encore
@@ -254,7 +254,8 @@ function formaterMoisAnnee(dateISO) {
 function vignettePhotoHTML(entree) {
   const idsPhotos = entree.photoIds || [];
   const urlPhoto = idsPhotos.length ? photosCache[idsPhotos[0]] : null;
-  const contenu = urlPhoto ? `<img src="${urlPhoto}" alt="">` : ICONE_PLACEHOLDER_PHOTO;
+  // lazy : seules les photos proches de l'écran sont décodées (issue #29).
+  const contenu = urlPhoto ? `<img src="${urlPhoto}" alt="" loading="lazy" decoding="async">` : ICONE_PLACEHOLDER_PHOTO;
   const badge = idsPhotos.length > 1 ? `<span class="vignette-badge">+${idsPhotos.length - 1}</span>` : "";
   return `<div class="carte-vignette">${contenu}${badge}</div>`;
 }
@@ -595,43 +596,34 @@ function rafraichirAffichage() {
   rafraichirCarte();
 }
 
-function revoquerPhotosCache() {
-  Object.values(photosCache).forEach((url) => URL.revokeObjectURL(url));
-  photosCache = {};
+// Ne lit que les fichiers pas encore connus, et oublie ceux qui ne
+// servent plus (issue #29) : tout était relu à chaque ajout,
+// modification ou suppression. Sans risque, un fichier stocké n'est
+// jamais modifié sous le même id.
+function _actualiserCache(cache, ids, lire) {
+  const voulus = new Set(ids);
+  Object.keys(cache).forEach((id) => {
+    if (voulus.has(id)) return;
+    URL.revokeObjectURL(cache[id]);
+    delete cache[id];
+  });
+  return Promise.all(
+    [...voulus]
+      .filter((id) => !cache[id])
+      .map((id) =>
+        lire(id).then((blob) => {
+          if (blob && !cache[id]) cache[id] = URL.createObjectURL(blob);
+        })
+      )
+  );
 }
 
 function precharcherPhotos(entrees) {
-  revoquerPhotosCache();
-  const idsPhotos = [...new Set(entrees.flatMap((e) => e.photoIds || []))];
-  return Promise.all(
-    idsPhotos.map((id) =>
-      obtenirPhoto(id).then((blob) => {
-        if (blob) photosCache[id] = URL.createObjectURL(blob);
-      })
-    )
-  );
-}
-
-// Même patron que revoquerPhotosCache()/precharcherPhotos() ci-dessus,
-// pour le store "audios" (retour utilisateur, 2026-08-29) -- une seule
-// note par entrée, mais toujours un ensemble d'ids à dédupliquer (même
-// note jamais partagée entre deux entrées en pratique, mais rien ne
-// l'empêche techniquement).
-function revoquerAudiosCache() {
-  Object.values(audiosCache).forEach((url) => URL.revokeObjectURL(url));
-  audiosCache = {};
+  return _actualiserCache(photosCache, entrees.flatMap((e) => e.photoIds || []), obtenirPhoto);
 }
 
 function precharcherAudios(entrees) {
-  revoquerAudiosCache();
-  const idsAudios = [...new Set(entrees.map((e) => e.audioId).filter(Boolean))];
-  return Promise.all(
-    idsAudios.map((id) =>
-      obtenirAudio(id).then((blob) => {
-        if (blob) audiosCache[id] = URL.createObjectURL(blob);
-      })
-    )
-  );
+  return _actualiserCache(audiosCache, entrees.map((e) => e.audioId).filter(Boolean), obtenirAudio);
 }
 
 function chargerEntrees() {
@@ -795,8 +787,29 @@ function definirPhotoCouverture(index) {
 // doigt relevé). Voir .lightbox-track dans app.html.
 let lightboxUrls = [];
 let lightboxIndex = 0;
+// Fin de l'animation en cours, ou null. Un nouvel appui la termine tout
+// de suite (issue #29) : les fins d'animation s'accumulaient et
+// pouvaient sauter une image, y compris à l'ouverture suivante.
+let finirAnimationLightbox = null;
+
+function animerLightbox(position, ensuite) {
+  if (finirAnimationLightbox) finirAnimationLightbox();
+  const track = document.getElementById("lightbox-track");
+  void track.offsetWidth; // applique la position de départ avant d'animer
+  const finir = () => {
+    track.removeEventListener("transitionend", finir);
+    finirAnimationLightbox = null;
+    track.classList.remove("lightbox-track-anim");
+    ensuite();
+  };
+  finirAnimationLightbox = finir;
+  track.addEventListener("transitionend", finir);
+  track.classList.add("lightbox-track-anim");
+  track.style.transform = `translateX(${position})`;
+}
 
 function ouvrirLightbox(urls, indexDepart) {
+  if (finirAnimationLightbox) finirAnimationLightbox();
   lightboxUrls = urls;
   lightboxIndex = indexDepart;
   const track = document.getElementById("lightbox-track");
@@ -829,28 +842,20 @@ function majPhotosLightbox() {
 // terminerDeplacementLightbox() -- donc rien ne "saute" visuellement).
 function deplacerLightbox(direction) {
   if (lightboxUrls.length <= 1) return;
-  const track = document.getElementById("lightbox-track");
-  track.classList.add("lightbox-track-anim");
-  track.style.transform = `translateX(${direction === 1 ? "-66.6667%" : "0%"})`;
-  track.addEventListener("transitionend", () => terminerDeplacementLightbox(direction), { once: true });
+  animerLightbox(direction === 1 ? "-66.6667%" : "0%", () => terminerDeplacementLightbox(direction));
 }
 
 function terminerDeplacementLightbox(direction) {
   lightboxIndex = (lightboxIndex + direction + lightboxUrls.length) % lightboxUrls.length;
   majPhotosLightbox();
-  const track = document.getElementById("lightbox-track");
-  track.classList.remove("lightbox-track-anim"); // reset instantané, pas de transition ici
-  track.style.transform = "translateX(-33.3333%)";
+  document.getElementById("lightbox-track").style.transform = "translateX(-33.3333%)"; // instantané, pas de transition ici
   reinitialiserZoomLightbox();
 }
 
 // Glissement relâché sous le seuil -- revient au centre (petit effet
 // rebond), aucun changement de photo.
 function annulerGlissementLightbox() {
-  const track = document.getElementById("lightbox-track");
-  track.classList.add("lightbox-track-anim");
-  track.style.transform = "translateX(-33.3333%)";
-  track.addEventListener("transitionend", () => track.classList.remove("lightbox-track-anim"), { once: true });
+  animerLightbox("-33.3333%", () => {});
 }
 
 function lightboxPrecedente() {
@@ -1422,6 +1427,37 @@ function ouvrirFormulaire(id) {
 
   document.getElementById("form-overlay").hidden = false;
   document.getElementById("champ-lieu").focus();
+  empreinteFormulaire = _lireEmpreinteFormulaire();
+}
+
+// État du formulaire à son ouverture, pour savoir s'il a été modifié.
+// La position d'une NOUVELLE entrée est ignorée : elle est captée toute
+// seule, sans saisie.
+let empreinteFormulaire = "";
+
+function _lireEmpreinteFormulaire() {
+  const champs = [...document.querySelectorAll("#form-entree input:not([type=file]), #form-entree textarea, #form-entree select")];
+  return JSON.stringify([
+    champs.map((c) => c.value),
+    photosFormulaire.map((p) => p.photoId || p.urlApercu),
+    audioFormulaire && (audioFormulaire.audioId || audioFormulaire.urlApercu),
+    !!enregistreurAudio,
+    idEnEdition ? [gpsLat, gpsLon] : null,
+  ]);
+}
+
+// Retour ou Échap (voir ecrans.js) : un appui involontaire ne doit pas
+// faire perdre une saisie. "Annuler" reste, lui, sans confirmation.
+function abandonnerFormulaire() {
+  const enregistrementEnCours = document.querySelector("#form-entree [type=submit]").disabled;
+  if (enregistrementEnCours || _lireEmpreinteFormulaire() === empreinteFormulaire) {
+    fermerFormulaire();
+    return;
+  }
+  const formulaire = numeroFormulaire;
+  demanderConfirmation(t(currentLanguage, "confirmAbandon"), "formAbandonner").then((confirme) => {
+    if (confirme && formulaire === numeroFormulaire) fermerFormulaire();
+  });
 }
 
 function fermerFormulaire() {
@@ -1564,12 +1600,14 @@ function soumettreFormulaire(evenement) {
     });
 }
 
-function demanderConfirmation(message) {
+function demanderConfirmation(message, cleBouton = "formSupprimer") {
   return new Promise((resolve) => {
     const overlay = document.getElementById("confirm-overlay");
     const boutonAnnuler = document.getElementById("confirm-annuler");
     const boutonValider = document.getElementById("confirm-valider");
     document.getElementById("confirm-message").textContent = message;
+    boutonValider.setAttribute("data-i18n", cleBouton);
+    boutonValider.textContent = t(currentLanguage, cleBouton);
 
     function nettoyer(resultat) {
       overlay.hidden = true;

@@ -61,9 +61,14 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         run: sed -i "s/const FLETCHLOG_VERSION = \".*\";/const FLETCHLOG_VERSION = \"${{ github.ref_name }}\";/" version.js
 
+      - name: Ne garder que les fichiers de l'application
+        # Aussi : nom de cache unique par publication, et échec si une
+        # page utilise un fichier absent de la liste de sw.js.
+        run: python3 outils/preparer_site.py _site "${{ github.ref_type == 'tag' && github.ref_name || github.sha }}"
+
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
 
       - id: deployment
         uses: actions/deploy-pages@v4

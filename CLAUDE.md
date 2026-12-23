@@ -145,16 +145,13 @@ pas la reperdre :
 
 - Pas de backend, pas de dépendance Python -- ce dépôt n'a pas vocation à
   avoir de `.venv`/`pyproject.toml` comme ses trois frères.
-- **`CACHE_NAME` dans `sw.js` à incrémenter à CHAQUE ticket qui modifie
-  le contenu d'un fichier déjà précaché** (`app.html`, `app.js`,
-  `i18n.js`, `theme.css`...), même si aucun nouveau fichier n'est
-  ajouté à `FICHIERS_A_METTRE_EN_CACHE`. Raison : le navigateur ne
-  redétecte une mise à jour du service worker que si les octets de
-  `sw.js` lui-même changent -- si seul le contenu d'`app.js` change
-  sans toucher `sw.js`, `install()` ne se redéclenche jamais et les
-  utilisateurs déjà installés restent bloqués sur l'ancienne version
-  indéfiniment. Piège réel, pas théorique : repéré en livrant #3 alors
-  que l'utilisateur avait déjà FletchLog installé.
+- **`CACHE_NAME` ne se change plus à la main (issue #29,
+  2026-12-23)** : `outils/preparer_site.py` lui donne le nom de la
+  version à la publication. Un oubli aurait bloqué les téléphones déjà
+  installés sur l'ancienne version. **Tout nouveau fichier de l'appli
+  doit être ajouté à `FICHIERS_A_METTRE_EN_CACHE`** : lui seul décide de
+  ce qui est mis en ligne (le reste du dépôt n'est plus publié). La
+  publication échoue si une page utilise un fichier oublié.
 - **Ne supprimer que ses propres caches (issue #30, 2026-12-23)** : les
   applis Fletch partagent `mrfanghodev.github.io`, donc le même
   `caches`. Nettoyer « tout sauf le mien » effaçait le mode hors ligne
@@ -2594,3 +2591,18 @@ distinctes) :
   chevauchement), écran de détail (bouton coin haut-gauche, symétrique
   du ✕), lightbox (mêmes deux boutons superposés à la photo,
   coins opposés) -- tout lisible et bien positionné.
+
+## Touche Retour, mémoire (issue #29, 2026-12-23)
+
+- **Retour et Échap** : tout est dans `ecrans.js`. Un nouveau calque plein
+  écran doit être ajouté à `ECRANS`, rien d'autre.
+- **Piège Chrome** : les étapes d'historique ajoutées sans geste de
+  l'utilisateur sont sautées par Retour. `driver.back()` et le mode
+  headless ne le montrent PAS : il faut un Chromium affiché (Xvfb) et une
+  vraie touche (`xdotool key alt+Left`). C'est ainsi qu'on a vu que deux
+  Retours rapides perdaient une saisie.
+- **Photos et sons** : `_actualiserCache()` ne lit que les fichiers
+  nouveaux. Mesuré avec 200 entrées et 600 photos : 600 lectures à chaque
+  enregistrement avant, 0 après.
+- Bibliothèque ajoutée ou mise à jour : tenir `LICENCES-TIERCES.txt` à
+  jour, y compris pour ce qu'elle embarque.
