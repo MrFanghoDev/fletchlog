@@ -23,7 +23,7 @@
  */
 
 function _nomFichierExport(suffixe) {
-  return `fletchlog-export${suffixe ? "-" + suffixe : ""}-${new Date().toISOString().slice(0, 10)}.zip`;
+  return `fletchlog-export${suffixe ? "-" + suffixe : ""}-${dateDuJour()}.zip`;
 }
 
 // `entrees` optionnel -- toutes les entrées du carnet si omis (export

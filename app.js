@@ -22,6 +22,10 @@ let audiosCache = {}; // audioId -> URL d'objet (voir précharcherAudios)
 // stockée) -- une seule à la fois, contrairement à photosFormulaire
 // (tableau), voir storage.js pour pourquoi une seule note par entrée.
 let audioFormulaire = null;
+// Change à chaque ouverture ou fermeture du formulaire : une opération
+// lente (enregistrement, autorisation du micro) sait ainsi si la fiche
+// pour laquelle elle a été lancée est encore à l'écran (issue #31).
+let numeroFormulaire = 0;
 let enregistreurAudio = null; // MediaRecorder en cours, ou null hors enregistrement
 let fragmentsAudio = [];
 let minuteurAudio = null; // id de setInterval, pour l'affichage de la durée pendant l'enregistrement
@@ -991,6 +995,7 @@ let demarrageAudioEnCours = false;
 async function demarrerEnregistrementAudio() {
   if (enregistreurAudio || demarrageAudioEnCours) return;
   demarrageAudioEnCours = true;
+  const formulaire = numeroFormulaire;
   let flux;
   try {
     flux = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -1000,6 +1005,12 @@ async function demarrerEnregistrementAudio() {
     return;
   }
   demarrageAudioEnCours = false;
+  // Autorisation donnée après la fermeture du formulaire : ne pas
+  // enregistrer à l'insu de l'utilisateur.
+  if (formulaire !== numeroFormulaire) {
+    flux.getTracks().forEach((piste) => piste.stop());
+    return;
+  }
 
   const typeMime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
     ? "audio/webm;codecs=opus"
@@ -1075,9 +1086,9 @@ function rafraichirStatutPosition(etat) {
   conteneur.classList.remove("ok", "erreur");
   if (etat === "loading") {
     texte.textContent = t(currentLanguage, "gpsEnCours");
-  } else if (etat === "ok") {
-    conteneur.classList.add("ok");
-    texte.textContent = tf(currentLanguage, "positionCoordonnees", {
+  } else if (etat === "ok" || etat === "conservee") {
+    conteneur.classList.add(etat === "ok" ? "ok" : "erreur");
+    texte.textContent = tf(currentLanguage, etat === "ok" ? "positionCoordonnees" : "positionConservee", {
       lat: gpsLat.toFixed(5),
       lon: gpsLon.toFixed(5),
     });
@@ -1090,26 +1101,38 @@ function rafraichirStatutPosition(etat) {
   document.getElementById("position-retirer").hidden = gpsLat == null || gpsLon == null;
 }
 
+// Numéro de la dernière capture demandée. La réponse du GPS peut arriver
+// jusqu'à 8 s plus tard : si le formulaire a été fermé, ou la position
+// choisie autrement entre-temps, elle ne concerne plus la fiche affichée
+// et doit être ignorée (issue #31).
+let numeroCaptureGPS = 0;
+
+// Une position déjà connue est gardée tant que la nouvelle n'est pas
+// arrivée : "Recapturer" sans signal ne doit pas l'effacer (issue #31).
 function demarrerCaptureGPS() {
-  gpsLat = null;
-  gpsLon = null;
+  const numero = ++numeroCaptureGPS;
+  const signalerEchec = () => rafraichirStatutPosition(gpsLat != null && gpsLon != null ? "conservee" : "erreur");
   if (!("geolocation" in navigator)) {
-    rafraichirStatutPosition("erreur");
+    signalerEchec();
     return;
   }
   rafraichirStatutPosition("loading");
   navigator.geolocation.getCurrentPosition(
     (position) => {
+      if (numero !== numeroCaptureGPS) return;
       gpsLat = position.coords.latitude;
       gpsLon = position.coords.longitude;
       rafraichirStatutPosition("ok");
     },
-    () => rafraichirStatutPosition("erreur"),
+    () => {
+      if (numero === numeroCaptureGPS) signalerEchec();
+    },
     { timeout: 8000 }
   );
 }
 
 function retirerPosition() {
+  numeroCaptureGPS += 1;
   gpsLat = null;
   gpsLon = null;
   rafraichirStatutPosition("absente");
@@ -1177,6 +1200,7 @@ function fermerPickerPosition() {
 
 function validerPickerPosition() {
   const centre = carteMapPicker.getCenter();
+  numeroCaptureGPS += 1;
   gpsLat = centre.lat;
   gpsLon = centre.lng;
   rafraichirStatutPosition("ok");
@@ -1197,7 +1221,7 @@ function validerPickerPosition() {
 // partage/téléchargement, réutilise _telechargerBlob() de ce fichier.
 
 function _nomFichierPhoto(index, total) {
-  const date = new Date().toISOString().slice(0, 10);
+  const date = dateDuJour();
   return total > 1 ? `fletchlog-photo-${date}-${index + 1}.jpg` : `fletchlog-photo-${date}.jpg`;
 }
 
@@ -1228,7 +1252,7 @@ async function _partagerOuTelechargerBlobsPhotos(blobs) {
   const zip = new JSZip();
   fichiers.forEach((fichier) => zip.file(fichier.name, fichier));
   const blobZip = await zip.generateAsync({ type: "blob" });
-  _telechargerBlob(blobZip, `fletchlog-photos-${new Date().toISOString().slice(0, 10)}.zip`);
+  _telechargerBlob(blobZip, `fletchlog-photos-${dateDuJour()}.zip`);
 }
 
 // Portées totale/filtrée/entrée -- toujours à partir d'ids déjà
@@ -1350,6 +1374,9 @@ function naviguerDetail(direction) {
 // ---- Formulaire d'ajout/édition ------------------------------------
 
 function ouvrirFormulaire(id) {
+  numeroFormulaire += 1;
+  numeroCaptureGPS += 1;
+  document.querySelector("#form-entree [type=submit]").disabled = false;
   idEnEdition = id || null;
   const entree = id ? entreesActuelles.find((e) => e.id === id) : null;
 
@@ -1365,7 +1392,7 @@ function ouvrirFormulaire(id) {
   document.getElementById("champ-labels").value = entree && entree.labels ? entree.labels.join(", ") : "";
   document.getElementById("champ-commentaire").value = entree ? entree.commentaire || "" : "";
   document.getElementById("champ-meteo").value = entree ? entree.meteo : "aucune";
-  document.getElementById("champ-date").value = entree ? entree.date : new Date().toISOString().slice(0, 10);
+  document.getElementById("champ-date").value = entree ? entree.date : dateDuJour();
   document.getElementById("form-erreur").hidden = true;
   document.getElementById("form-supprimer").hidden = !entree;
 
@@ -1379,9 +1406,9 @@ function ouvrirFormulaire(id) {
   audioFormulaire = entree && entree.audioId ? { audioId: entree.audioId } : null;
   rendreAudioFormulaire();
 
+  gpsLat = entree?.lat ?? null;
+  gpsLon = entree?.lon ?? null;
   if (entree) {
-    gpsLat = entree.lat ?? null;
-    gpsLon = entree.lon ?? null;
     rafraichirStatutPosition(gpsLat != null ? "ok" : "absente");
   } else {
     demarrerCaptureGPS();
@@ -1393,6 +1420,8 @@ function ouvrirFormulaire(id) {
 
 function fermerFormulaire() {
   document.getElementById("form-overlay").hidden = true;
+  numeroFormulaire += 1;
+  numeroCaptureGPS += 1;
   idEnEdition = null;
   revoquerApercusFormulaire();
   photosFormulaire = [];
@@ -1462,6 +1491,10 @@ function soumettreFormulaire(evenement) {
     lon: gpsLon,
   };
   const photos = [...photosFormulaire];
+  // Un second appui pendant la compression créait l'entrée en double.
+  const formulaire = numeroFormulaire;
+  const boutonEnregistrer = document.querySelector("#form-entree [type=submit]");
+  boutonEnregistrer.disabled = true;
   const enregistrementEnCours = !!enregistreurAudio && enregistreurAudio.state === "recording";
   const audioActuel = audioFormulaire;
 
@@ -1493,14 +1526,21 @@ function soumettreFormulaire(evenement) {
       // que juste refermer, retour utilisateur. Un ajout (pas d'id)
       // referme simplement, comme avant -- rien à "retourner" voir,
       // aucun écran de détail n'a précédé le formulaire dans ce cas.
-      fermerFormulaire();
+      // Si une autre fiche a été ouverte entre-temps, ne pas la fermer.
+      const toujoursAffiche = formulaire === numeroFormulaire;
+      if (toujoursAffiche) fermerFormulaire();
       afficherToast(t(currentLanguage, "toastEnregistre"));
       return chargerEntrees().then(() => {
-        if (idEdite) afficherDetail(idEdite);
+        if (idEdite && toujoursAffiche) afficherDetail(idEdite);
       });
     })
     .catch((erreur) => {
       console.warn("Échec de l'enregistrement :", erreur);
+      if (formulaire !== numeroFormulaire) {
+        afficherToast(t(currentLanguage, "formErreurGenerique"));
+        return;
+      }
+      boutonEnregistrer.disabled = false;
       // Bug réel signalé par l'utilisateur, 2026-08-26 : ce .catch()
       // se contentait de réafficher #form-erreur sans jamais y remettre
       // de texte à jour -- en cas d'échec (quel qu'il soit), le

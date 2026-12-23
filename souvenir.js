@@ -667,7 +667,7 @@ function _telechargerBlobSouvenir(blob, nomFichier) {
 }
 
 function _nomFichierSouvenir() {
-  return `fletchlog-souvenir-${new Date().toISOString().slice(0, 10)}.png`;
+  return `fletchlog-souvenir-${dateDuJour()}.png`;
 }
 
 function _canvasVersBlob(canvas) {

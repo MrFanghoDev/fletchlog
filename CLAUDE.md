@@ -189,6 +189,14 @@ pas la reperdre :
   vérification -- un vrai téléphone Android a une couverture Unicode
   complète (Noto/Roboto), ne pas confondre avec un bug réel de l'appli.
 
+- **Dates : `dateDuJour()` (`storage.js`), jamais
+  `toISOString().slice(0, 10)`** (issue #31, 2026-12-23) -- cette
+  dernière donne la date UTC, donc la veille juste après minuit.
+- **Réponses tardives** (issue #31) : GPS, micro et enregistrement
+  répondent parfois après la fermeture du formulaire. Comparer
+  `numeroFormulaire`/`numeroCaptureGPS` avant d'écrire dans l'état du
+  formulaire, sinon la réponse atterrit sur une autre fiche.
+
 ## Stockage (issue #2, décidé)
 
 - `storage.js` : wrapper maison au-dessus de `indexedDB` natif (pas de
