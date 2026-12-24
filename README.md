@@ -30,10 +30,13 @@ idées post-MVP en cours.
 
 ## Ce que c'est
 
-Une Progressive Web App (PWA) installable sur téléphone Android, qui
-fonctionne hors connexion une fois installée. Pas de compte, pas de
+Une Progressive Web App (PWA) installable sur téléphone, qui fonctionne
+hors connexion une fois installée. Pas de compte, pas de
 serveur : toutes les données restent sur ton appareil, tu les exportes
 toi-même si tu veux les sauvegarder ou changer de téléphone.
+
+[Installer l'appli et garder ses données](https://mrfanghodev.github.io/fletchlog/aide.html)
+(Android et iPhone ; essayée surtout sur Android).
 
 ## Faire tourner en local
 

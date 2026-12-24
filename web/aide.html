@@ -41,7 +41,7 @@
   }
   .sauvegarde-statut { font-size: 0.85rem; color: var(--text-muted); margin-top: 0.6rem; }
   .sauvegarde-statut.erreur { color: var(--red); }
-  article.aide-section ol { line-height: 1.8; font-size: 0.92rem; padding-left: 1.3rem; }
+  article.aide-section ol, article.aide-section ul { line-height: 1.8; font-size: 0.92rem; padding-left: 1.3rem; }
 
   /* Réinitialisation des données (retour utilisateur, 2026-08-26 --
      même fonctionnalité que FletchGames). Séparée visuellement des
@@ -102,14 +102,24 @@
 
     <article class="aide-section" id="s1">
       <h2 data-i18n="aideS1Title">Installer FletchLog</h2>
-      <p data-i18n="aideS1Text">FletchLog est une Progressive Web App (PWA) : elle s'installe comme une vraie appli, sans passer par un store.</p>
+      <p data-i18n="aideS1Text">FletchLog s'installe depuis le navigateur, sans passer par un magasin d'applications.</p>
 
       <h3 data-i18n="aideS1AndroidTitle">Sur Android (Chrome)</h3>
       <ol>
         <li data-i18n="aideS1AndroidLi1">Ouvre FletchLog dans Chrome.</li>
         <li data-i18n="aideS1AndroidLi2">Menu ⋮ (en haut à droite) → "Installer l'application" (ou "Ajouter à l'écran d'accueil").</li>
-        <li data-i18n="aideS1AndroidLi3">Confirme -- une icône FletchLog apparaît sur ton écran d'accueil, et l'appli s'ouvre directement sur ton carnet, sans passer par cette page.</li>
+        <li data-i18n="aideS1AndroidLi3">Confirme : une icône FletchLog apparaît sur ton écran d'accueil. Dans l'appli, touche « Ouvrir mon carnet ».</li>
       </ol>
+
+      <h3 data-i18n="aideS1IphoneTitle">Sur iPhone (Safari)</h3>
+      <p data-i18n="aideS1IphoneAvant">Fais-le avant de commencer à remplir ton carnet : l'appli installée et Safari gardent chacun leurs propres données. Ce que tu as noté dans Safari n'apparaît pas dans l'appli installée. Déjà commencé ? Exporte ton carnet depuis Safari, puis importe-le dans l'appli (voir plus bas).</p>
+      <ol>
+        <li data-i18n="aideS1IphoneLi1">Ouvre FletchLog dans Safari.</li>
+        <li data-i18n="aideS1IphoneLi2">Touche le bouton Partager (un carré avec une flèche vers le haut). Selon ta version d'iOS, il est rangé derrière le bouton ⋯.</li>
+        <li data-i18n="aideS1IphoneLi3">Choisis « Sur l'écran d'accueil », puis « Ajouter ». Si on te propose d'ouvrir le site comme une app web, laisse cette option activée.</li>
+        <li data-i18n="aideS1IphoneLi4">Ouvre ensuite toujours FletchLog depuis cette icône.</li>
+      </ol>
+      <p data-i18n="aideS1IphoneNote">FletchLog est surtout essayé sur Android. Si quelque chose ne marche pas sur ton iPhone, signale-le : lien « Dépôt GitHub » en bas de l'accueil.</p>
 
       <h3 data-i18n="aideS1OfflineTitle">Fonctionnement hors connexion</h3>
       <p data-i18n="aideS1OfflineText">Une fois ouverte au moins une fois, l'appli continue de fonctionner sans réseau -- utile sur un pas de tir ou en pleine nature.</p>
@@ -117,13 +127,13 @@
 
     <article class="aide-section" id="s2">
       <h2 data-i18n="aideS2Title">Utiliser FletchLog</h2>
-      <p data-i18n="aideS2Text">Chaque entrée enregistrée peut être consultée en Liste ou sur la Carte. Le détail de chaque fonctionnalité et les idées à venir se suivent sur la page Issues du dépôt GitHub.</p>
+      <p data-i18n="aideS2Text">Tes entrées se consultent en Liste ou sur la Carte.</p>
 
       <h3 data-i18n="aideS2ListeTitle">Vue Liste</h3>
-      <p data-i18n="aideS2ListeText">Recherche dans les commentaires, filtres par discipline/distance/lieu/label/période (du/au), et tri (date, titre, lieu ou discipline) juste au-dessus de la liste. Touche une entrée pour la consulter ou la modifier.</p>
+      <p data-i18n="aideS2ListeText">Recherche dans les commentaires, filtres par discipline/distance/lieu/label/période (du/au), et tri (date, titre, lieu ou discipline) juste au-dessus de la liste. Touche une entrée pour la consulter ou la modifier. Le bouton 📤 à côté des filtres exporte une archive complète (comme l'export du carnet entier), mais réduite aux entrées qui correspondent au filtrage actuel.</p>
 
       <h3 data-i18n="aideS2AjoutTitle">Ajouter ou modifier une entrée</h3>
-      <p data-i18n="aideS2AjoutText">Titre et lieu sont obligatoires, le reste (cible, discipline, distance, labels, commentaire, météo) est libre. Jusqu'à 6 photos par entrée. La position GPS est capturée automatiquement à l'ajout, et reste modifiable à tout moment : recapture, choix à la main sur la carte, ou retrait complet.</p>
+      <p data-i18n="aideS2AjoutText">Titre et lieu sont obligatoires, le reste (cible, discipline, distance, labels, commentaire, météo) est libre. Jusqu'à 6 photos par entrée, et une note vocale (un appui pour enregistrer, un autre pour arrêter). La position GPS est capturée automatiquement à l'ajout, et reste modifiable à tout moment : recapture, choix à la main sur la carte, ou retrait complet.</p>
 
       <h3 data-i18n="aideS2CarteTitle">Vue Carte</h3>
       <p data-i18n="aideS2CarteText">Une vraie carte (OpenStreetMap) affiche les entrées géolocalisées, avec les mêmes filtres que la Liste et un bouton pour te localiser. Elle nécessite une connexion pour charger de nouvelles zones -- le reste de l'appli continue de fonctionner hors ligne.</p>
@@ -134,13 +144,31 @@
 
     <article class="aide-section" id="s3">
       <h2 data-i18n="aideS3Title">Tes données restent sur ton téléphone</h2>
-      <p data-i18n="aideS3Text">FletchLog ne dépend d'aucun serveur : tout est stocké localement sur ton appareil. Exporte régulièrement ton carnet pour le sauvegarder ou changer de téléphone -- via le bouton ci-dessous, ou directement depuis l'icône ⬇ dans la barre du bas de l'appli.</p>
+      <p data-i18n="aideS3Text">Rien n'est envoyé sur un serveur : si tu perds ton téléphone sans avoir exporté ton carnet, il est perdu. Exporte-le régulièrement, avec le bouton ci-dessous ou l'icône ⬇ en bas de l'appli.</p>
+      <h3 data-i18n="aideS3SauverTitle">Sauvegarder</h3>
+      <p data-i18n="aideS3SauverText">« Exporter mon carnet » crée un fichier .zip avec tes entrées, tes photos et tes notes vocales. Range-le ailleurs que sur ce téléphone : ordinateur, courriel, espace en ligne. Le bouton Photos de l'appli, lui, ne récupère que les images : ce n'est pas une sauvegarde.</p>
       <div class="sauvegarde-actions">
         <button type="button" class="btn-primary" id="bouton-export" data-i18n="exportBouton">Exporter mon carnet</button>
         <label class="bouton-secondaire" for="champ-import" data-i18n="importBouton">Importer une sauvegarde</label>
         <input type="file" id="champ-import" accept=".zip,application/zip" hidden>
       </div>
       <p class="sauvegarde-statut" id="sauvegarde-statut" hidden></p>
+
+      <h3 data-i18n="aideS3ChangerTitle">Changer de téléphone</h3>
+      <ol>
+        <li data-i18n="aideS3ChangerLi1">Sur l'ancien, exporte ton carnet et envoie-toi le fichier .zip.</li>
+        <li data-i18n="aideS3ChangerLi2">Sur le nouveau, installe FletchLog, puis ouvre-le depuis son icône.</li>
+        <li data-i18n="aideS3ChangerLi3">Reviens sur cette page, touche « Importer une sauvegarde » et choisis le fichier .zip, sans le décompresser.</li>
+        <li data-i18n="aideS3ChangerLi4">Vérifie que tes entrées et tes photos sont là avant d'effacer l'ancien téléphone.</li>
+      </ol>
+      <p data-i18n="aideS3ChangerText">Tu peux importer le même fichier plusieurs fois : les entrées déjà présentes sont ignorées, rien n'est écrasé.</p>
+
+      <h3 data-i18n="aideS3PerdreTitle">Ce qui peut effacer ton carnet</h3>
+      <ul>
+        <li data-i18n="aideS3PerdreLi1">Désinstaller l'appli, ou effacer les données de ton navigateur.</li>
+        <li data-i18n="aideS3PerdreLi2">Sur iPhone, utiliser FletchLog dans Safari sans l'installer : Safari peut effacer les données d'un site que tu n'as pas ouvert depuis un moment.</li>
+        <li data-i18n="aideS3PerdreLi3">Le bouton « Réinitialiser mes données » ci-dessous, sans retour possible.</li>
+      </ul>
       <div class="reinitialiser-actions">
         <button type="button" class="bouton-danger" id="bouton-reinitialiser" data-i18n="reinitialiserBouton">Réinitialiser mes données</button>
       </div>
